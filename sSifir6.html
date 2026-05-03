@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kuiz Sifir 6</title>
+
+<style>
+body {
+  margin:0;
+  font-family:'Comic Sans MS', cursive;
+  background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+  text-align:center;
+}
+
+.container {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  height:100vh;
+  padding:20px;
+}
+
+h1 { font-size:30px; }
+
+input {
+  padding:15px;
+  font-size:20px;
+  border-radius:10px;
+  border:none;
+  margin:10px;
+}
+
+button {
+  padding:15px 25px;
+  font-size:22px;
+  border:none;
+  border-radius:15px;
+  background:#6c5ce7;
+  color:white;
+  font-weight:bold;
+}
+
+.question {
+  font-size:50px;
+  margin:20px 0;
+}
+
+.answers {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:15px;
+}
+
+.answers button {
+  background:white;
+  color:black;
+}
+
+.timer { font-size:30px; }
+.progress { font-size:18px; }
+
+.popup {
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  padding:30px 50px;
+  font-size:40px;
+  border-radius:20px;
+  color:white;
+  display:none;
+}
+
+.correctPop { background:#2ecc71; }
+.wrongPop { background:#e74c3c; }
+
+.score {
+  font-size:70px;
+  font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container" id="startScreen">
+  <h1>🎯 Sifir 6 Kartun</h1>
+  <input type="text" id="nameInput" placeholder="Masukkan nama murid">
+  <button onclick="startGame()">▶️ MULA</button>
+</div>
+
+<div class="container" id="gameScreen" style="display:none;">
+  <div id="playerName"></div>
+  <div id="progress"></div>
+  <div class="timer" id="timer"></div>
+  <div class="question" id="question"></div>
+  <div class="answers" id="answers"></div>
+</div>
+
+<div id="popup" class="popup"></div>
+
+<audio id="correctSound" src="https://www.soundjay.com/buttons/sounds/button-4.mp3"></audio>
+<audio id="wrongSound" src="https://www.soundjay.com/buttons/sounds/button-10.mp3"></audio>
+<audio id="bgMusic" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" loop></audio>
+
+<script>
+let questions = [
+  [6,1],[0,6],[6,2],[3,6],[6,9],[6,7],[6,6],[4,6],
+  [11,6],[6,10],[9,6],[2,6],[6,0],[6,1],[3,6],[6,2],
+  [6,9],[6,12],[8,6],[6,3],[7,6],[5,6],[6,4],[3,6],
+  [2,6],[9,6],[10,6],[6,5],[6,11],[7,6],[6,2],[4,6]
+];
+
+let current=0, score=0, timer, timeLeft=5, player="";
+
+const q=document.getElementById("question");
+const a=document.getElementById("answers");
+const p=document.getElementById("progress");
+const t=document.getElementById("timer");
+const popup=document.getElementById("popup");
+
+function startGame(){
+  player=document.getElementById("nameInput").value || "Murid";
+  document.getElementById("startScreen").style.display="none";
+  document.getElementById("gameScreen").style.display="flex";
+
+  document.getElementById("playerName").textContent="👤 " + player;
+
+  questions.sort(()=>Math.random()-0.5);
+
+  document.getElementById("bgMusic").play();
+  loadQ();
+}
+
+function loadQ(){
+  if(current>=questions.length){ showScore(); return; }
+
+  let [x,y]=questions[current];
+  let correct=x*y;
+
+  q.textContent=`${x} × ${y}`;
+  p.textContent=`Soalan ${current+1} / 32`;
+
+  let opts=[correct];
+  while(opts.length<4){
+    let r=correct+Math.floor(Math.random()*10-5);
+    if(r>=0 && !opts.includes(r)) opts.push(r);
+  }
+
+  opts.sort(()=>Math.random()-0.5);
+  a.innerHTML="";
+
+  opts.forEach(o=>{
+    let btn=document.createElement("button");
+    btn.textContent=o;
+    btn.onclick=()=>check(o,correct);
+    a.appendChild(btn);
+  });
+
+  startTimer();
+}
+
+function startTimer(){
+  timeLeft=5;
+  t.textContent=timeLeft;
+
+  clearInterval(timer);
+  timer=setInterval(()=>{
+    timeLeft--;
+    t.textContent=timeLeft;
+
+    if(timeLeft===0){
+      clearInterval(timer);
+      current++;
+      loadQ();
+    }
+  },1000);
+}
+
+function showPopup(text,ok){
+  popup.style.display="block";
+  popup.textContent=text;
+  popup.className="popup " + (ok ? "correctPop":"wrongPop");
+
+  setTimeout(()=> popup.style.display="none",700);
+}
+
+function check(sel,correct){
+  clearInterval(timer);
+
+  if(sel===correct){
+    score++;
+    showPopup("✅ BETUL!",true);
+    document.getElementById("correctSound").play();
+  } else {
+    showPopup("❌ SALAH!",false);
+    document.getElementById("wrongSound").play();
+  }
+
+  setTimeout(()=>{
+    current++;
+    loadQ();
+  },700);
+}
+
+function showScore(){
+  document.getElementById("gameScreen").innerHTML=`
+    <h1>🏆 Keputusan</h1>
+    <h2>${player}</h2>
+    <div class="score">${score} / 32</div>
+    <button onclick="location.reload()">Main Lagi</button>
+  `;
+}
+</script>
+
+</body>
+</html>
